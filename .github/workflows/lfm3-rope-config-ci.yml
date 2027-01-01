@@ -1,0 +1,46 @@
+name: LFM3 RoPE config v2 one-shot
+on:
+  push:
+    branches:
+      - ci/lfm3-rope-v2-f38361c1
+permissions:
+  contents: read
+concurrency:
+  group: lfm3-rope-v2-f38361c1
+  cancel-in-progress: false
+jobs:
+  lfm3-config:
+    if: >-
+      github.repository == 'qwe795138426/AmaFloat' &&
+      github.repository_id == '1513282837' &&
+      github.event.repository.visibility == 'public' &&
+      github.event.repository.private == false &&
+      github.ref == 'refs/heads/ci/lfm3-rope-v2-f38361c1' &&
+      github.event.created == true &&
+      github.event.deleted == false &&
+      github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout frozen product commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: a67a5dda79c513ea19714fceab96b4f15aaf8bbb
+          fetch-depth: 1
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - name: Verify candidate identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = a67a5dda79c513ea19714fceab96b4f15aaf8bbb
+          test "$(git rev-parse 'HEAD^{tree}')" = 6789013059f62d23e6c67c8bd346942830aadeb9
+          test "$(git hash-object crates/amafloat-engine/src/llama.rs)" = ed14ebf73d872534d0c77c7215aa74a2286809d7
+          test "$(git hash-object crates/amafloat-engine/tests/lfm3_rope_config.rs)" = be9899f3f4820aaced62d27af00c56f801746e98
+      - name: Run only no-weight LFM3 config tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.101.0 --profile minimal
+          cargo +1.101.0 test --locked -p amafloat-engine --no-default-features --test lfm3_rope_config
